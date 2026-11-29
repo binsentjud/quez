@@ -28,6 +28,8 @@ import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 
+import android.view.WindowManager
+
 class MainActivity : ComponentActivity() {
 
     companion object {
@@ -73,6 +75,12 @@ class MainActivity : ComponentActivity() {
         window.decorView.setBackgroundColor(Color.WHITE)
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
+
+        // Allow the app to occupy the entire display
+        window.attributes = window.attributes.apply {
+            layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        }
 
         // Load the XML layout
         setContentView(R.layout.activity_main)
@@ -252,7 +260,12 @@ class MainActivity : ComponentActivity() {
 
     // Enable immersive fullscreen mode
     private fun enableImmersiveMode() {
+
         WindowCompat.setDecorFitsSystemWindows(window, false)
+
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+        window.decorView.setBackgroundColor(Color.WHITE)
 
         val controller = WindowInsetsControllerCompat(
             window,
@@ -260,8 +273,11 @@ class MainActivity : ComponentActivity() {
         )
 
         controller.systemBarsBehavior =
-            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            WindowInsetsControllerCompat
+                .BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
 
-        controller.hide(WindowInsetsCompat.Type.systemBars())
+        controller.hide(
+            WindowInsetsCompat.Type.systemBars()
+        )
     }
 }

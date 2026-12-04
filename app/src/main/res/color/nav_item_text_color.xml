@@ -4,9 +4,9 @@
     <!-- Selected item: dark gray text -->
     <item
         android:state_selected="true"
-        android:color="#434343" />
+        android:color="#F0F0F0" />
 
     <!-- Unselected items: gray text -->
-    <item android:color="#727272" />
+    <item android:color="#434343" />
 
 </selector>

@@ -4,14 +4,14 @@
     <!-- Selected item: solid white, square corners -->
     <item android:state_selected="true">
         <shape android:shape="rectangle">
-            <solid android:color="#F0F0F0" />
+            <solid android:color="#434343" />
         </shape>
     </item>
 
     <!-- Unselected item: solid dark gray, square corners -->
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="#434343" />
+            <solid android:color="#F0F0F0" />
         </shape>
     </item>
 

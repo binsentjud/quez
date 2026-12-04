@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.View
+import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -28,8 +29,6 @@ import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 
-import android.view.WindowManager
-
 class MainActivity : ComponentActivity() {
 
     companion object {
@@ -42,6 +41,7 @@ class MainActivity : ComponentActivity() {
         registerForActivityResult(
             ActivityResultContracts.RequestPermission()
         ) { isGranted ->
+
             if (isGranted) {
                 Toast.makeText(
                     this,
@@ -58,38 +58,46 @@ class MainActivity : ComponentActivity() {
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+
         super.onCreate(savedInstanceState)
 
         // Request notification permission
         askNotificationPermission()
 
-        // Disable forced system-bar contrast on Android 10 and later
+        // Disable forced system-bar contrast
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+
             window.isStatusBarContrastEnforced = false
             window.isNavigationBarContrastEnforced = false
         }
 
-        // Configure fullscreen window for Android 13
+        // Configure fullscreen window
         window.statusBarColor = Color.WHITE
         window.navigationBarColor = Color.WHITE
         window.decorView.setBackgroundColor(Color.WHITE)
 
-        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowCompat.setDecorFitsSystemWindows(
+            window,
+            false
+        )
 
         // Allow the app to occupy the entire display
         window.attributes = window.attributes.apply {
+
             layoutInDisplayCutoutMode =
-                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                WindowManager.LayoutParams
+                    .LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         }
 
-        // Load the XML layout
+        // Load XML layout
         setContentView(R.layout.activity_main)
 
         // Initialize PDFBox
         PDFBoxResourceLoader.init(applicationContext)
 
-        // Configure Firebase App Check for development
+        // Configure Firebase App Check
         val firebaseAppCheck = FirebaseAppCheck.getInstance()
+
         firebaseAppCheck.installAppCheckProviderFactory(
             DebugAppCheckProviderFactory.getInstance()
         )
@@ -97,42 +105,64 @@ class MainActivity : ComponentActivity() {
         // Create notification channel
         createNotificationChannel()
 
-        // Find the main content area and bottom navigation
-        val mainContent = findViewById<FrameLayout>(R.id.mainContent)
-        val bottomNavigation = findViewById<View>(R.id.bottomNavigation)
+        // Find main content and bottom navigation
+        val mainContent =
+            findViewById<FrameLayout>(R.id.mainContent)
 
-        // Retrieve the navigation items
-        val navReview = findViewById<TextView>(R.id.navReview)
-        val navStats = findViewById<TextView>(R.id.navStats)
-        val navSettings = findViewById<TextView>(R.id.navSettings)
-        val navUser = findViewById<TextView>(R.id.navUser)
+        val bottomNavigation =
+            findViewById<View>(R.id.bottomNavigation)
 
-        val navItems: List<Pair<String, TextView>> = listOf(
-            "Review" to navReview,
-            "Stats" to navStats,
-            "Settings" to navSettings,
-            "User" to navUser
-        )
+        // Retrieve navigation items
+        val navReview =
+            findViewById<TextView>(R.id.navReview)
 
-        // Display the selected screen
+        val navStats =
+            findViewById<TextView>(R.id.navStats)
+
+        val navSettings =
+            findViewById<TextView>(R.id.navSettings)
+
+        val navUser =
+            findViewById<TextView>(R.id.navUser)
+
+        val navItems: List<Pair<String, TextView>> =
+            listOf(
+                "Review" to navReview,
+                "Stats" to navStats,
+                "Settings" to navSettings,
+                "User" to navUser
+            )
+
+        // Display selected screen
         fun showScreen(
             screen: String,
             pdfUri: Uri? = null
         ) {
+
             // Hide bottom navigation during the quiz
             bottomNavigation.visibility =
-                if (screen == "Quiz") View.GONE else View.VISIBLE
+                if (screen == "Quiz") {
+                    View.GONE
+                } else {
+                    View.VISIBLE
+                }
 
-            // Keep Review selected while the quiz is open
+            // Keep Review selected while quiz is open
             val selectedScreen =
-                if (screen == "Quiz") "Review" else screen
+                if (screen == "Quiz") {
+                    "Review"
+                } else {
+                    screen
+                }
 
-            // Update the selected navigation item's state
+            // Update navigation selection
             navItems.forEach { (name, item) ->
-                item.isSelected = name == selectedScreen
+
+                item.isSelected =
+                    name == selectedScreen
             }
 
-            // Clear the previous screen
+            // Clear previous screen
             mainContent.removeAllViews()
 
             val composeView = ComposeView(this)
@@ -146,69 +176,110 @@ class MainActivity : ComponentActivity() {
             )
 
             composeView.setContent {
-                QuEZTheme {
-                    when (screen) {
-                        "Review" -> ReviewScreen(
-                            onStartQuiz = { selectedUri ->
-                                showScreen("Quiz", selectedUri)
-                            }
-                        )
 
+                QuEZTheme {
+
+                    when (screen) {
+
+                        // Review screen
+                        "Review" -> {
+
+                            ReviewScreen(
+
+                                onStartQuiz = { selectedUri ->
+
+                                    showScreen(
+                                        "Quiz",
+                                        selectedUri
+                                    )
+                                }
+                            )
+                        }
+
+                        // Statistics screen
+                        "Stats" -> {
+
+                            StatsScreen()
+                        }
+
+                        // Settings screen
+                        "Settings" -> {
+
+                            SettingsScreen()
+                        }
+
+                        // User screen
+                        "User" -> {
+
+                            UserScreen()
+                        }
+
+                        // Quiz screen
                         "Quiz" -> {
+
                             if (pdfUri != null) {
+
                                 QuizScreen(
+
                                     pdfUri = pdfUri,
+
                                     onBack = {
+
                                         showScreen("Review")
                                     }
                                 )
+
                             } else {
-                                Text("Please select a PDF first.")
+
+                                Text(
+                                    "Please select a PDF first."
+                                )
                             }
                         }
 
-                        else -> Text("Coming Soon")
+                        // Unavailable screens
+                        else -> {
+
+                            Text("Coming Soon")
+                        }
                     }
                 }
             }
         }
 
-        // Connect each navigation item to its screen
+        // Connect navigation items
         navItems.forEach { (screen, item) ->
+
             item.setOnClickListener {
 
-                // Display one Toast message
-                Toast.makeText(
-                    this,
-                    "$screen pressed",
-                    Toast.LENGTH_SHORT
-                ).show()
-
-                if (screen != "Review") {
-                    showComingSoonNotification()
-                } else {
-                    showScreen("Review")
-                }
+                showScreen(screen)
             }
         }
 
-        // Display Review when the app starts
+        // Display Review when app starts
         showScreen("Review")
 
-        // Enable immersive fullscreen after the initial screen is created
+        // Enable immersive fullscreen
         window.decorView.post {
+
             enableImmersiveMode()
         }
     }
 
     // Request notification permission
     private fun askNotificationPermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+
+        if (
+            Build.VERSION.SDK_INT >=
+            Build.VERSION_CODES.TIRAMISU
+        ) {
 
             if (
-                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED
+                checkSelfPermission(
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) != PackageManager.PERMISSION_GRANTED
             ) {
+
                 requestNotificationPermission.launch(
                     Manifest.permission.POST_NOTIFICATIONS
                 )
@@ -218,17 +289,29 @@ class MainActivity : ComponentActivity() {
 
     // Create notification channel
     private fun createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+
+        if (
+            Build.VERSION.SDK_INT >=
+            Build.VERSION_CODES.O
+        ) {
+
             val channel = NotificationChannel(
                 CHANNEL_ID,
                 "Coming Soon Notifications",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Notifications for unavailable options"
+
+                description =
+                    "Notifications for unavailable options"
+
                 enableVibration(true)
             }
 
-            val manager = getSystemService(NotificationManager::class.java)
+            val manager =
+                getSystemService(
+                    NotificationManager::class.java
+                )
+
             manager.createNotificationChannel(channel)
         }
     }
@@ -236,41 +319,68 @@ class MainActivity : ComponentActivity() {
     // Display Coming Soon notification
     private fun showComingSoonNotification() {
 
-        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("QuEZ")
-            .setContentText("That option is coming soon")
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setDefaults(NotificationCompat.DEFAULT_ALL)
-            .setAutoCancel(true)
-            .setCategory(NotificationCompat.CATEGORY_STATUS)
-            .build()
+        val notification =
+            NotificationCompat.Builder(
+                this,
+                CHANNEL_ID
+            )
+                .setSmallIcon(
+                    R.drawable.ic_notification
+                )
+                .setContentTitle("QuEZ")
+                .setContentText(
+                    "That option is coming soon"
+                )
+                .setPriority(
+                    NotificationCompat.PRIORITY_HIGH
+                )
+                .setDefaults(
+                    NotificationCompat.DEFAULT_ALL
+                )
+                .setAutoCancel(true)
+                .setCategory(
+                    NotificationCompat.CATEGORY_STATUS
+                )
+                .build()
 
         if (
-            Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
-            PackageManager.PERMISSION_GRANTED
+            Build.VERSION.SDK_INT <
+            Build.VERSION_CODES.TIRAMISU ||
+
+            checkSelfPermission(
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
         ) {
-            NotificationManagerCompat.from(this).notify(
-                NOTIFICATION_ID,
-                notification
-            )
+
+            NotificationManagerCompat
+                .from(this)
+                .notify(
+                    NOTIFICATION_ID,
+                    notification
+                )
         }
     }
 
     // Enable immersive fullscreen mode
     private fun enableImmersiveMode() {
 
-        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowCompat.setDecorFitsSystemWindows(
+            window,
+            false
+        )
 
         window.statusBarColor = Color.TRANSPARENT
         window.navigationBarColor = Color.TRANSPARENT
-        window.decorView.setBackgroundColor(Color.WHITE)
 
-        val controller = WindowInsetsControllerCompat(
-            window,
-            window.decorView
+        window.decorView.setBackgroundColor(
+            Color.WHITE
         )
+
+        val controller =
+            WindowInsetsControllerCompat(
+                window,
+                window.decorView
+            )
 
         controller.systemBarsBehavior =
             WindowInsetsControllerCompat
